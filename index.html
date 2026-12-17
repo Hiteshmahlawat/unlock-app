@@ -16,6 +16,7 @@
             margin: 0;
             text-align: center;
             padding: 20px;
+            user-select: none;
         }
         .card {
             background: #1e293b;
@@ -24,6 +25,8 @@
             box-shadow: 0 10px 25px rgba(0,0,0,0.5);
             width: 100%;
             max-width: 360px;
+            position: relative;
+            z-index: 10;
         }
         h2 { margin-top: 0; font-size: 20px; color: #38bdf8; }
         p { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
@@ -37,9 +40,12 @@
             border-radius: 12px;
             cursor: pointer;
             width: 100%;
+            position: relative;
+            z-index: 20;
         }
+        .btn:active { transform: scale(0.98); }
         .btn:disabled { background: #475569; cursor: not-allowed; }
-        .status { margin-top: 15px; font-size: 13px; color: #fbbf24; }
+        .status { margin-top: 15px; font-size: 13px; color: #fbbf24; min-height: 20px; }
     </style>
 </head>
 <body>
@@ -47,8 +53,8 @@
 <div class="card">
     <h2 id="title">🔒 Content Locked</h2>
     <p id="desc">Watch 2 short ads to unlock your content instantly.</p>
-    <button id="unlockBtn" class="btn" onclick="handleUnlock()">UNLOCK (0/2)</button>
-    <div id="statusText" class="status"></div>
+    <button type="button" id="unlockBtn" class="btn">UNLOCK (0/2)</button>
+    <div id="statusText" class="status">Ready to unlock</div>
 </div>
 
 <script>
@@ -89,33 +95,33 @@
         }
     }
 
-    function handleUnlock() {
+    btn.addEventListener('click', function() {
         btn.disabled = true;
-        statusText.innerText = `Loading Ad ${adsWatched + 1} of ${totalAds}...`;
+        statusText.innerText = "Loading Ad " + (adsWatched + 1) + " of " + totalAds + "...";
 
         if (AdController) {
-            AdController.show().then(() => {
+            AdController.show().then(function() {
                 adCompleted();
-            }).catch(() => {
-                statusText.innerText = "Ad skipped or failed to load. Please try again!";
+            }).catch(function(err) {
+                statusText.innerText = "Ad skipped or not ready yet. Try again!";
                 btn.disabled = false;
             });
         } else {
-            statusText.innerText = "Ads loading... Please wait 2 seconds and click again.";
+            statusText.innerText = "Ads initializing... Please wait 2 seconds and click again.";
             btn.disabled = false;
         }
-    }
+    });
 
     function adCompleted() {
         adsWatched++;
         if (adsWatched < totalAds) {
-            btn.innerText = `PLAY FINAL AD (${adsWatched}/${totalAds})`;
+            btn.innerText = "PLAY FINAL AD (" + adsWatched + "/" + totalAds + ")";
             statusText.innerText = "✅ Ad 1 completed! Click above for final ad.";
             btn.disabled = false;
         } else {
             btn.innerText = "OPENING LINK...";
             statusText.innerText = "🎉 Unlocked! Redirecting...";
-            setTimeout(() => {
+            setTimeout(function() {
                 if (tg && targetUrl.includes("t.me")) {
                     tg.openTelegramLink(targetUrl);
                 } else if (tg) {
