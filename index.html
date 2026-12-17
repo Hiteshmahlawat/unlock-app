@@ -3,11 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Unlock Content</title>
-    <script src="https://telegram.org"></script>
-    
-    <!-- MONETAG SDK SCRIPT YAHAN AAYEGA -->
-
+    <title>Daily Masti - Unlock Content</title>
     <style>
         body {
             background-color: #0f172a;
@@ -56,36 +52,57 @@
 </div>
 
 <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand();
+    function loadScript(src, callback) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = callback;
+        document.head.appendChild(s);
+    }
+
+    let tg = null;
+    let AdController = null;
+
+    loadScript("https://" + "telegram.org/js/telegram-web-app.js", function() {
+        tg = window.Telegram.WebApp;
+        tg.expand();
+        initUrl();
+    });
+
+    loadScript("https://" + "sad.adsgram.ai/js/sad.min.js", function() {
+        if (window.Adsgram) {
+            AdController = window.Adsgram.init({ blockId: "int-66036" });
+        }
+    });
 
     let adsWatched = 0;
     const totalAds = 2;
     const btn = document.getElementById('unlockBtn');
     const statusText = document.getElementById('statusText');
+    let targetUrl = "https://" + "t.me";
 
-    const startParam = tg.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get('startapp');
-    let targetUrl = "https://t.me";
-
-    if (startParam) {
-        try {
-            targetUrl = atob(startParam.replace(/-/g, '+').replace(/_/g, '/'));
-        } catch (e) {}
+    function initUrl() {
+        const startParam = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(window.location.search).get('startapp');
+        if (startParam) {
+            try {
+                targetUrl = atob(startParam.replace(/-/g, '+').replace(/_/g, '/'));
+            } catch (e) {}
+        }
     }
 
     function handleUnlock() {
         btn.disabled = true;
         statusText.innerText = `Loading Ad ${adsWatched + 1} of ${totalAds}...`;
 
-        if (typeof show_YOUR_ZONE_ID === 'function') {
-            show_YOUR_ZONE_ID().then(() => {
+        if (AdController) {
+            AdController.show().then(() => {
                 adCompleted();
             }).catch(() => {
-                statusText.innerText = "Ad failed to load. Try again!";
+                statusText.innerText = "Ad skipped or failed to load. Please try again!";
                 btn.disabled = false;
             });
         } else {
-            setTimeout(() => { adCompleted(); }, 2000);
+            statusText.innerText = "Ads loading... Please wait 2 seconds and click again.";
+            btn.disabled = false;
         }
     }
 
@@ -93,16 +110,18 @@
         adsWatched++;
         if (adsWatched < totalAds) {
             btn.innerText = `PLAY FINAL AD (${adsWatched}/${totalAds})`;
-            statusText.innerText = "✅ Ad 1 watched! Click above for final ad.";
+            statusText.innerText = "✅ Ad 1 completed! Click above for final ad.";
             btn.disabled = false;
         } else {
-            btn.innerText = "OPENING...";
+            btn.innerText = "OPENING LINK...";
             statusText.innerText = "🎉 Unlocked! Redirecting...";
             setTimeout(() => {
-                if (targetUrl.includes("t.me")) {
+                if (tg && targetUrl.includes("t.me")) {
                     tg.openTelegramLink(targetUrl);
-                } else {
+                } else if (tg) {
                     tg.openLink(targetUrl);
+                } else {
+                    window.location.href = targetUrl;
                 }
             }, 800);
         }
